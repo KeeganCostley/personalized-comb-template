@@ -1,0 +1,20 @@
+{
+    "bottom_shell_layers": "5",
+    "from": "User",
+    "inherits": "0.12mm High Quality @BBL P2S",
+    "ironing_type": "top",
+    "name": "comb glow pla",
+    "print_extruder_id": [
+        "1",
+        "1"
+    ],
+    "print_extruder_variant": [
+        "Direct Drive Standard",
+        "Direct Drive High Flow"
+    ],
+    "print_settings_id": "comb glow pla",
+    "sparse_infill_density": "45%",
+    "top_shell_layers": "5",
+    "version": "2.5.0.14",
+    "wall_loops": "3"
+}

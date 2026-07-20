@@ -1,0 +1,9 @@
+# Personal comb (has Keegan's real phone number embossed) -- kept local only
+comb_keegan.py
+comb.stl
+comb.blend
+comb_preview.png
+comb_top.png
+
+# Blender autosave backups
+*.blend1
