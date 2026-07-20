@@ -37,6 +37,7 @@ EMBOSS_FONT   = os.path.join(os.path.dirname(os.path.abspath(__file__)),
 STAR_POINTS   = 5
 STAR_OUTER_R  = 4.0     # star point radius (mm)
 STAR_INNER_R  = 1.6     # star inner/valley radius (mm)
+STAR_THROUGH  = True    # cut stars all the way through (keyring hole) instead of just debossing
 # star X position is computed in emboss_text(): centred between the text edge
 # and the comb's outer edge, not a fixed gap
 
@@ -252,11 +253,16 @@ def emboss_text(comb):
             star_cx = (half_w + W / 2.0) / 2.0   # centred between the text edge and the comb edge
             print(f"  star centres at x = W/2 +/- {star_cx:.2f}mm "
                   f"(comb half-width is {W/2:.2f}mm)")
+            if STAR_THROUGH:
+                # full-thickness cut (+1mm buffer each side) -- a real hole, e.g. for a keyring
+                star_cz, star_half_thick = T / 2.0, T / 2.0 + 1.0
+            else:
+                star_cz, star_half_thick = cz, 1.0   # shallow deboss, same depth as the text
             for side, sign in (("L", -1.0), ("R", 1.0)):
                 star = build_star(f"EmbossStar{side}", W / 2.0 + sign * star_cx,
-                                   EMBOSS_Y, cz, half_thick=1.0)
+                                   EMBOSS_Y, star_cz, half_thick=star_half_thick)
                 boolean_cut(comb, star)
-            print("  stars embossed")
+            print(f"  stars {'punched through' if STAR_THROUGH else 'embossed'}")
     except Exception as e:
         print("  emboss skipped:", e)
 
