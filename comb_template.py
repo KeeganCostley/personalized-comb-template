@@ -6,8 +6,9 @@ Fill in EMBOSS_LINES (and optionally the star flanks) below to personalize
 it, or change the body/tooth PARAMETERS to reshape the comb itself.
 
 Run headless:  blender --background --python comb_template.py
-Produces (in OUT_DIR, named from OUT_NAME):
-    <OUT_NAME>.stl, <OUT_NAME>.blend, <OUT_NAME>_preview.png
+Produces (named from OUT_NAME):
+    <OUT_NAME>.blend (in OUT_DIR), <OUT_NAME>.stl (in PRINT/),
+    <OUT_NAME>_preview.png (in renders/)
 
 All dimensions are in millimetres (1 Blender unit = 1 mm).
 
@@ -66,6 +67,10 @@ STAR_GAP      = 3.0     # gap between the star and the nearest letter (mm)
 
 OUT_NAME = "comb_template"    # base filename for the .stl / .blend / _preview.png
 OUT_DIR  = r"C:\Users\Khygan\Documents\3D prints\comb"
+PRINT_DIR  = os.path.join(OUT_DIR, "PRINT")
+RENDER_DIR = os.path.join(OUT_DIR, "renders")
+os.makedirs(PRINT_DIR, exist_ok=True)
+os.makedirs(RENDER_DIR, exist_ok=True)
 # ---------------------------------------------------------------------------
 
 # Derived geometry
@@ -282,7 +287,7 @@ def export_stl(obj):
     bpy.ops.object.select_all(action='DESELECT')
     obj.select_set(True)
     bpy.context.view_layer.objects.active = obj
-    path = os.path.join(OUT_DIR, f"{OUT_NAME}.stl")
+    path = os.path.join(PRINT_DIR, f"{OUT_NAME}.stl")
     try:
         bpy.ops.wm.stl_export(filepath=path, export_selected_objects=True,
                               global_scale=1.0, use_scene_unit=False, apply_modifiers=True)
@@ -335,7 +340,7 @@ def setup_render(obj):
     con.up_axis = 'UP_Y'
     scene.camera = cam
 
-    scene.render.filepath = os.path.join(OUT_DIR, f"{OUT_NAME}_preview.png")
+    scene.render.filepath = os.path.join(RENDER_DIR, f"{OUT_NAME}_preview.png")
     scene.render.image_settings.file_format = 'PNG'
 
 
@@ -349,7 +354,7 @@ def main():
     try:
         setup_render(obj)
         bpy.ops.render.render(write_still=True)
-        print("  preview ->", os.path.join(OUT_DIR, f"{OUT_NAME}_preview.png"))
+        print("  preview ->", os.path.join(RENDER_DIR, f"{OUT_NAME}_preview.png"))
     except Exception as e:
         print("  render skipped:", e)
     blend = os.path.join(OUT_DIR, f"{OUT_NAME}.blend")

@@ -3,7 +3,8 @@ Taiwan recycled-PP wide-tooth comb — "Vitamin Cos" gift variant.
 Same body as comb.py, swapped emboss: bigger name text flanked by two
 debossed stars instead of the phone-number lines.
 Run headless:  blender --background --python comb_vitamin_cos.py
-Produces:  comb_vitamin_cos.blend, comb_vitamin_cos.stl, comb_vitamin_cos_preview.png  (in OUT_DIR)
+Produces:  comb_vitamin_cos.blend (in OUT_DIR), comb_vitamin_cos.stl (in PRINT/),
+           comb_vitamin_cos_preview.png (in renders/)
 
 All dimensions are in millimetres (1 Blender unit = 1 mm).
 Tweak the PARAMETERS block and re-run to adjust.
@@ -27,16 +28,24 @@ TIP_THICK    = 2.6     # tooth thickness at the very tip (mm) -- tapers down fro
 TAPER_CUTS   = 6       # number of horizontal slices used to shape the thickness taper
 
 # Debossed name on the spine, flanked by two debossed stars
-EMBOSS_LINES  = ["VITAMIN COS"]
-EMBOSS_SIZE   = 7.0     # cap height -- bigger/bolder than the phone-number version (was 4.2)
+EMBOSS_LINES  = ["vitamin cos"]  # lowercase per the approved design handoff
+EMBOSS_SIZE   = 9.5     # cap height (mm) -- Pixelify Sans Bold renders wider than the default font
 EMBOSS_DEPTH  = 0.5     # how deep the text/stars are pressed in
 EMBOSS_Y      = 40.0    # vertical centre of the text on the spine
+EMBOSS_FONT   = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                              "fonts", "PixelifySans-Bold.ttf")
 STAR_POINTS   = 5
 STAR_OUTER_R  = 4.0     # star point radius (mm)
 STAR_INNER_R  = 1.6     # star inner/valley radius (mm)
-STAR_GAP      = 3.0     # gap between the star and the nearest letter (mm)
+# star X position is computed in emboss_text(): centred between the text edge
+# and the comb's outer edge, not a fixed gap
 
-OUT_DIR = r"C:\Users\Khygan\Documents\3D prints\comb"
+OUT_NAME = "comb_vitamin_cos"
+OUT_DIR  = r"C:\Users\Khygan\Documents\3D prints\comb"
+PRINT_DIR  = os.path.join(OUT_DIR, "PRINT")
+RENDER_DIR = os.path.join(OUT_DIR, "renders")
+os.makedirs(PRINT_DIR, exist_ok=True)
+os.makedirs(RENDER_DIR, exist_ok=True)
 # ---------------------------------------------------------------------------
 
 # Derived geometry
@@ -208,6 +217,12 @@ def emboss_text(comb):
         cz = T + 1.0 - EMBOSS_DEPTH
         cur = bpy.data.curves.new(name="EmbossCurve", type='FONT')
         cur.body = "\n".join(EMBOSS_LINES)
+        if EMBOSS_FONT and os.path.exists(EMBOSS_FONT):
+            try:
+                cur.font = bpy.data.fonts.load(EMBOSS_FONT)
+                print("  font loaded:", EMBOSS_FONT)
+            except Exception as e:
+                print("  font load failed, using default:", e)
         cur.align_x = 'CENTER'
         cur.align_y = 'CENTER'
         cur.size = EMBOSS_SIZE
@@ -229,7 +244,7 @@ def emboss_text(comb):
         print(f"  embossed: {EMBOSS_LINES}")
 
         if STAR_OUTER_R > 0:
-            star_cx = half_w + STAR_GAP + STAR_OUTER_R
+            star_cx = (half_w + W / 2.0) / 2.0   # centred between the text edge and the comb edge
             print(f"  star centres at x = W/2 +/- {star_cx:.2f}mm "
                   f"(comb half-width is {W/2:.2f}mm)")
             for side, sign in (("L", -1.0), ("R", 1.0)):
@@ -253,7 +268,7 @@ def export_stl(obj):
     bpy.ops.object.select_all(action='DESELECT')
     obj.select_set(True)
     bpy.context.view_layer.objects.active = obj
-    path = os.path.join(OUT_DIR, "comb_vitamin_cos.stl")
+    path = os.path.join(PRINT_DIR, f"{OUT_NAME}.stl")
     try:
         bpy.ops.wm.stl_export(filepath=path, export_selected_objects=True,
                               global_scale=1.0, use_scene_unit=False, apply_modifiers=True)
@@ -306,7 +321,7 @@ def setup_render(obj):
     con.up_axis = 'UP_Y'
     scene.camera = cam
 
-    scene.render.filepath = os.path.join(OUT_DIR, "comb_vitamin_cos_preview.png")
+    scene.render.filepath = os.path.join(RENDER_DIR, f"{OUT_NAME}_preview.png")
     scene.render.image_settings.file_format = 'PNG'
 
 
@@ -320,10 +335,10 @@ def main():
     try:
         setup_render(obj)
         bpy.ops.render.render(write_still=True)
-        print("  preview ->", os.path.join(OUT_DIR, "comb_vitamin_cos_preview.png"))
+        print("  preview ->", os.path.join(RENDER_DIR, f"{OUT_NAME}_preview.png"))
     except Exception as e:
         print("  render skipped:", e)
-    blend = os.path.join(OUT_DIR, "comb_vitamin_cos.blend")
+    blend = os.path.join(OUT_DIR, f"{OUT_NAME}.blend")
     bpy.ops.wm.save_as_mainfile(filepath=blend)
     print("  blend ->", blend)
     print("=== done ===")

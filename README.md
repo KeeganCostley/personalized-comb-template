@@ -14,6 +14,17 @@ and optional flanking stars.
 - **[comb_vitamin_cos.py](comb_vitamin_cos.py)** — a worked example built
   from the template (name text + two flanking stars), for reference.
 
+## Folder layout
+
+```
+comb_template.py, comb_vitamin_cos.py   ← source scripts, edit these
+*.blend                                 ← live Blender scene per script
+PRINT/                                  ← current print-ready STLs only
+renders/                                ← preview PNGs
+archive/                                ← superseded/stale files
+fonts/                                  ← font assets (e.g. Pixelify Sans)
+```
+
 ## Running
 
 Requires Blender (developed against 5.1) with Python access:
@@ -22,10 +33,10 @@ Requires Blender (developed against 5.1) with Python access:
 blender --background --python comb_template.py
 ```
 
-This writes `<OUT_NAME>.stl`, `<OUT_NAME>.blend`, and
-`<OUT_NAME>_preview.png` into `OUT_DIR` (both set near the top of the
-script). Change `OUT_NAME` per variant so multiple runs don't overwrite
-each other.
+This writes `<OUT_NAME>.blend` next to the script, `<OUT_NAME>.stl` into
+`PRINT/`, and `<OUT_NAME>_preview.png` into `renders/` (`OUT_NAME`/`OUT_DIR`
+are set near the top of the script). Give each variant its own `OUT_NAME`
+so runs don't overwrite each other.
 
 ## Printing
 
