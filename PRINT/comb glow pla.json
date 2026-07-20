@@ -1,9 +1,13 @@
 {
     "bottom_shell_layers": "5",
     "from": "User",
-    "inherits": "0.12mm High Quality @BBL P2S",
+    "inherits": "0.08mm High Quality @BBL P2S",
     "ironing_type": "top",
     "name": "comb glow pla",
+    "outer_wall_speed": [
+        "45",
+        "45"
+    ],
     "print_extruder_id": [
         "1",
         "1"

@@ -1,40 +1,13 @@
 """
-Parametric wide-tooth hair comb — personalization template.
-
-This is a blank starting point: a plain comb with no text or decoration.
-Fill in EMBOSS_LINES (and optionally the star flanks) below to personalize
-it, or change the body/tooth PARAMETERS to reshape the comb itself.
-
-Run headless:  blender --background --python comb_template.py
-Produces (named from OUT_NAME):
-    <OUT_NAME>.blend (in OUT_DIR), <OUT_NAME>.stl (in PRINT/),
-    <OUT_NAME>_preview.png (in renders/)
+Taiwan recycled-PP wide-tooth comb — "Vitamin Cos" gift variant.
+Same body as comb.py, swapped emboss: bigger name text flanked by two
+debossed stars instead of the phone-number lines.
+Run headless:  blender --background --python comb_vitamin_cos.py
+Produces:  comb_vitamin_cos.blend (in OUT_DIR), comb_vitamin_cos.stl (in PRINT/),
+           comb_vitamin_cos_preview.png (in renders/)
 
 All dimensions are in millimetres (1 Blender unit = 1 mm).
-
-DESIGN CONSTRAINTS -- read before changing the taper or emboss params:
-
-1. The tooth thickness taper (TIP_THICK / taper_tooth_thickness) is
-   deliberately ONE-SIDED: only the TOP face slopes down toward the tip,
-   the BOTTOM stays perfectly flat at z=0. This lets the comb print
-   face-down with no overhangs and no supports. If you make the taper
-   symmetric (thinning from both top and bottom), the tip lifts off the
-   print bed and the part needs supports right under the fragile tips --
-   avoid that.
-
-2. Emboss text and stars are centred on the spine at y=EMBOSS_Y, which
-   must stay above Y_DOME (where the teeth start) so they land on solid
-   material, not in the gaps. The script computes the actual rendered
-   text width at build time (Blender font metrics aren't known up front)
-   and places the stars relative to that -- so changing EMBOSS_SIZE is
-   safe, the star positions adapt automatically. Just keep an eye on the
-   printed "star centres at x = ..." log line vs. "comb half-width" to
-   make sure nothing runs past the rounded corners.
-
-3. Keep EMBOSS_LINES to a single line if you want the stars to flank it
-   sensibly -- multi-line text still works, but the stars flank the whole
-   text block's bounding width, which reads oddly against a short line
-   inside a taller multi-line block.
+Tweak the PARAMETERS block and re-run to adjust.
 """
 
 import bpy, bmesh, math, os
@@ -54,21 +27,28 @@ BEVEL_SEGS   = 3
 TIP_THICK    = 2.6     # tooth thickness at the very tip (mm) -- tapers down from T
 TAPER_CUTS   = 6       # number of horizontal slices used to shape the thickness taper
 
-# Debossed text on the spine, optionally flanked by two debossed stars.
-# Leave EMBOSS_LINES empty for a plain, undecorated comb.
-EMBOSS_LINES  = []      # e.g. ["YOUR NAME"] -- keep to one line if using stars
-EMBOSS_SIZE   = 7.0     # cap height
+# Debossed name on the spine, flanked by two debossed stars
+EMBOSS_LINES  = ["vitamin cos"]  # lowercase per the approved design handoff
+EMBOSS_SIZE   = 9.5     # cap height (mm) -- Pixelify Sans Bold renders wider than the default font
 EMBOSS_DEPTH  = 0.5     # how deep the text/stars are pressed in
-EMBOSS_Y      = 40.0    # vertical centre of the text on the spine (must be > Y_DOME)
+EMBOSS_Y      = 40.0    # vertical centre of the text on the spine
+EMBOSS_FONT   = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                              "fonts", "PixelifySans-Bold.ttf")
 STAR_POINTS   = 5
-STAR_OUTER_R  = 4.0     # star point radius (mm) -- set to 0 to disable the stars
+STAR_OUTER_R  = 4.0     # star point radius (mm)
 STAR_INNER_R  = 1.6     # star inner/valley radius (mm)
-STAR_GAP      = 3.0     # gap between the star and the nearest letter (mm)
+# star X position is computed in emboss_text(): centred between the text edge
+# and the comb's outer edge, not a fixed gap
 
-OUT_NAME = "comb_template"    # base filename for the .stl / .blend / _preview.png
-OUT_DIR  = r"C:\Users\Khygan\Documents\3D prints\comb"
-PRINT_DIR  = os.path.join(OUT_DIR, "PRINT")
-RENDER_DIR = os.path.join(OUT_DIR, "renders")
+OUT_NAME = "comb_vitamin_cos"
+
+# Paths are relative to this script's own location (src/), so the project
+# can live anywhere: <project>/src/this_script.py, <project>/PRINT/, <project>/renders/
+SCRIPT_DIR  = os.path.dirname(os.path.abspath(__file__))
+PROJECT_DIR = os.path.dirname(SCRIPT_DIR)
+OUT_DIR     = SCRIPT_DIR                                  # .blend saved next to the script
+PRINT_DIR   = os.path.join(PROJECT_DIR, "PRINT")
+RENDER_DIR  = os.path.join(PROJECT_DIR, "renders")
 os.makedirs(PRINT_DIR, exist_ok=True)
 os.makedirs(RENDER_DIR, exist_ok=True)
 # ---------------------------------------------------------------------------
@@ -79,7 +59,7 @@ PITCH  = TOOTH_W + GAP_W
 SLOT_R = GAP_W / 2.0                                # rounded slot top
 Y_DOME = SLOT_DEPTH - SLOT_R                         # top of the gap: teeth taper in Z below this line
 
-print(f"=== Comb parameters ({OUT_NAME}) ===")
+print("=== Comb parameters (Vitamin Cos) ===")
 print(f"  W={W}  H={H}  T={T}  teeth={N_TEETH}")
 print(f"  base tooth_w={TOOTH_W:.3f}  tip tooth_w={TOOTH_W-2*TOOTH_TAPER:.3f}  "
       f"taper/side={TOOTH_TAPER}")
@@ -142,9 +122,10 @@ def build_outline():
 def taper_tooth_thickness(bm):
     """Slice each tooth's free length with horizontal cuts and thin it from
     T (at the spine) down to TIP_THICK (at the tip), linearly over the whole
-    length for a shallow, constant-slope gradient. Only the TOP face is
-    lowered -- the bottom stays flat at z=0 so the part prints face-down
-    with no overhang and needs no supports. See constraint #1 above."""
+    length for a shallow, constant-slope gradient (rather than an eased
+    S-curve that bunches the visible taper into the middle). Only the TOP
+    face is lowered -- the bottom stays flat at z=0 so the part prints
+    face-down with no overhang and needs no supports."""
     if TIP_THICK >= T:
         return
     for k in range(1, TAPER_CUTS):
@@ -236,12 +217,17 @@ def boolean_cut(comb, cutter):
 
 def emboss_text(comb):
     if not EMBOSS_LINES:
-        print("  no emboss text -- plain comb")
         return
     try:
         cz = T + 1.0 - EMBOSS_DEPTH
         cur = bpy.data.curves.new(name="EmbossCurve", type='FONT')
         cur.body = "\n".join(EMBOSS_LINES)
+        if EMBOSS_FONT and os.path.exists(EMBOSS_FONT):
+            try:
+                cur.font = bpy.data.fonts.load(EMBOSS_FONT)
+                print("  font loaded:", EMBOSS_FONT)
+            except Exception as e:
+                print("  font load failed, using default:", e)
         cur.align_x = 'CENTER'
         cur.align_y = 'CENTER'
         cur.size = EMBOSS_SIZE
@@ -263,7 +249,7 @@ def emboss_text(comb):
         print(f"  embossed: {EMBOSS_LINES}")
 
         if STAR_OUTER_R > 0:
-            star_cx = half_w + STAR_GAP + STAR_OUTER_R
+            star_cx = (half_w + W / 2.0) / 2.0   # centred between the text edge and the comb edge
             print(f"  star centres at x = W/2 +/- {star_cx:.2f}mm "
                   f"(comb half-width is {W/2:.2f}mm)")
             for side, sign in (("L", -1.0), ("R", 1.0)):
