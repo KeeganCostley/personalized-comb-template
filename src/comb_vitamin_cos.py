@@ -45,7 +45,11 @@ EMBOSS_DEPTH  = 0.5     # how deep the text/stars are pressed in
 EMBOSS_Y      = 40.0    # vertical centre of the text on the spine
 EMBOSS_FONT   = os.path.join(os.path.dirname(os.path.abspath(__file__)),
                               "fonts", "PixelifySans-Bold.ttf")
-EMBOSS_CORNER_ROUND = 0.1   # rounds the pixel font's sharp stair-step corners a touch (mm), 0 = off
+EMBOSS_CORNER_ROUND = 0.0   # rounds the pixel font's sharp stair-step corners a touch (mm), 0 = off
+# NOTE: this font's geometry is packed too tightly (down to ~0.49mm between
+# vertices) for a vertex bevel to round safely -- even a 0.1mm offset produced
+# ~40,000 degenerate faces and 500+ non-manifold edges. Left disabled until a
+# more careful, geometry-aware approach is worth building.
 STAR_EDGE_MARGIN = 8.5  # distance from the comb's outer edge to each star's centre (fixed, symmetric)
 WORD_GAP      = 3.0     # minimum gap between a star and the nearest letter (used as a fit check)
 STAR_POINTS   = 5
@@ -334,6 +338,10 @@ def retriangulate(obj):
     bm = bmesh.new()
     bm.from_mesh(obj.data)
     bmesh.ops.triangulate(bm, faces=bm.faces[:], quad_method='BEAUTY', ngon_method='BEAUTY')
+    # the triangulation of the very fine pixel-font geometry can leave a few
+    # truly zero-area sliver faces -- harmless (no material/slicing impact)
+    # but worth cleaning up at the source rather than leaving for a repair tool
+    bmesh.ops.dissolve_degenerate(bm, dist=1e-6, edges=bm.edges[:])
     bm.normal_update()
     bm.to_mesh(obj.data)
     bm.free()
