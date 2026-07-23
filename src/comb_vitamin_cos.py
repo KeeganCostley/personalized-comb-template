@@ -30,6 +30,7 @@ TAPER_CUTS   = 6       # number of horizontal slices used to shape the thickness
 # Debossed name on the spine, flanked by two debossed stars
 EMBOSS_LINES  = ["vitamin cos"]  # lowercase per the approved design handoff
 EMBOSS_SIZE   = 7.5     # cap height (mm) -- Pixelify Sans Bold renders wider than the default font
+EMBOSS_HEIGHT_SCALE = 1.25   # stretch text taller (Y only) without changing its width
 EMBOSS_DEPTH  = 0.5     # how deep the text/stars are pressed in
 EMBOSS_Y      = 40.0    # vertical centre of the text on the spine
 EMBOSS_FONT   = os.path.join(os.path.dirname(os.path.abspath(__file__)),
@@ -236,6 +237,7 @@ def emboss_text(comb):
         txt = bpy.data.objects.new("EmbossText", cur)
         bpy.context.scene.collection.objects.link(txt)
         txt.location = (W / 2.0, EMBOSS_Y, cz)
+        txt.scale.y = EMBOSS_HEIGHT_SCALE   # taller only -- width (and star spacing) unaffected
 
         bpy.ops.object.select_all(action='DESELECT')
         txt.select_set(True)
