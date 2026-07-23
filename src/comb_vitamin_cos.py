@@ -27,20 +27,25 @@ BEVEL_SEGS   = 3
 TIP_THICK    = 2.6     # tooth thickness at the very tip (mm) -- tapers down from T
 TAPER_CUTS   = 6       # number of horizontal slices used to shape the thickness taper
 
-# Debossed name on the spine, flanked by two debossed stars
-EMBOSS_LINES  = ["vitamin cos"]  # lowercase per the approved design handoff
-EMBOSS_SIZE   = 7.5     # cap height (mm) -- Pixelify Sans Bold renders wider than the default font
+# Debossed name on the spine, split one word per side (each flanked by a
+# debossed/through star), instead of one combined line -- lets each word run
+# bigger since neither has to share width with the other.
+EMBOSS_WORDS  = ("vitamin", "cos")   # (left, right) -- lowercase per the approved design handoff
+EMBOSS_SIZE   = 8.0     # cap height (mm) -- Pixelify Sans Bold renders wider than the default font
 EMBOSS_HEIGHT_SCALE = 1.25   # stretch text taller (Y only) without changing its width
 EMBOSS_DEPTH  = 0.5     # how deep the text/stars are pressed in
 EMBOSS_Y      = 40.0    # vertical centre of the text on the spine
 EMBOSS_FONT   = os.path.join(os.path.dirname(os.path.abspath(__file__)),
                               "fonts", "PixelifySans-Bold.ttf")
+STAR_EDGE_MARGIN = 8.5  # distance from the comb's outer edge to each star's centre (fixed, symmetric)
+WORD_GAP      = 3.0     # gap between each star and its nearest letter
 STAR_POINTS   = 5
 STAR_OUTER_R  = 3.5     # star point radius (mm)
 STAR_INNER_R  = 1.4     # star inner/valley radius (mm)
 STAR_THROUGH  = True    # cut stars all the way through (keyring hole) instead of just debossing
-# star X position is computed in emboss_text(): centred between the text edge
-# and the comb's outer edge, not a fixed gap
+# Star positions are fixed (STAR_EDGE_MARGIN from each edge) so both sides get
+# equal, safe clearance no matter how different the two words' widths are.
+# Each word is then placed just inside its own star, toward the centre.
 
 OUT_NAME = "comb_vitamin_cos"
 
@@ -217,54 +222,69 @@ def boolean_cut(comb, cutter):
     bpy.data.objects.remove(cutter, do_unlink=True)
 
 
+def build_word(word, cz):
+    """Build one word as a centred mesh at x=0 and return (object, half_width)."""
+    cur = bpy.data.curves.new(name="EmbossCurve", type='FONT')
+    cur.body = word
+    if EMBOSS_FONT and os.path.exists(EMBOSS_FONT):
+        try:
+            cur.font = bpy.data.fonts.load(EMBOSS_FONT)
+        except Exception as e:
+            print("  font load failed, using default:", e)
+    cur.align_x = 'CENTER'
+    cur.align_y = 'CENTER'
+    cur.size = EMBOSS_SIZE
+    cur.extrude = 1.0                                  # 2 mm solid for the boolean
+    txt = bpy.data.objects.new(f"EmbossText_{word}", cur)
+    bpy.context.scene.collection.objects.link(txt)
+    txt.location = (0.0, EMBOSS_Y, cz)
+    txt.scale.y = EMBOSS_HEIGHT_SCALE   # taller only -- width (and star spacing) unaffected
+
+    bpy.ops.object.select_all(action='DESELECT')
+    txt.select_set(True)
+    bpy.context.view_layer.objects.active = txt
+    bpy.ops.object.convert(target='MESH')
+    txt = bpy.context.view_layer.objects.active
+    bpy.context.view_layer.update()
+    return txt, txt.dimensions.x / 2.0
+
+
+def place_word_and_star(comb, word, sign, cz, star_cz, star_half_thick):
+    """sign = -1.0 for the left side, +1.0 for the right side."""
+    star_cx = STAR_EDGE_MARGIN if sign < 0 else (W - STAR_EDGE_MARGIN)
+
+    txt, half_w = build_word(word, cz)
+    # word sits just inside its star, toward the centre
+    center_x = star_cx - sign * (STAR_OUTER_R + WORD_GAP + half_w)
+    txt.location.x = center_x
+    boolean_cut(comb, txt)
+
+    print(f"  '{word}': width={2*half_w:.2f}mm centre_x={center_x:.2f} "
+          f"star_x={star_cx:.2f} (edge clearance "
+          f"{STAR_EDGE_MARGIN - STAR_OUTER_R:.2f}mm)")
+
+    if STAR_OUTER_R > 0:
+        star = build_star(f"EmbossStar_{word}", star_cx, EMBOSS_Y, star_cz,
+                           half_thick=star_half_thick)
+        boolean_cut(comb, star)
+
+
 def emboss_text(comb):
-    if not EMBOSS_LINES:
+    if not any(EMBOSS_WORDS):
         return
     try:
         cz = T + 1.0 - EMBOSS_DEPTH
-        cur = bpy.data.curves.new(name="EmbossCurve", type='FONT')
-        cur.body = "\n".join(EMBOSS_LINES)
-        if EMBOSS_FONT and os.path.exists(EMBOSS_FONT):
-            try:
-                cur.font = bpy.data.fonts.load(EMBOSS_FONT)
-                print("  font loaded:", EMBOSS_FONT)
-            except Exception as e:
-                print("  font load failed, using default:", e)
-        cur.align_x = 'CENTER'
-        cur.align_y = 'CENTER'
-        cur.size = EMBOSS_SIZE
-        cur.extrude = 1.0                                  # 2 mm solid for the boolean
-        txt = bpy.data.objects.new("EmbossText", cur)
-        bpy.context.scene.collection.objects.link(txt)
-        txt.location = (W / 2.0, EMBOSS_Y, cz)
-        txt.scale.y = EMBOSS_HEIGHT_SCALE   # taller only -- width (and star spacing) unaffected
+        if STAR_THROUGH:
+            # full-thickness cut (+1mm buffer each side) -- a real hole, e.g. for a keyring
+            star_cz, star_half_thick = T / 2.0, T / 2.0 + 1.0
+        else:
+            star_cz, star_half_thick = cz, 1.0   # shallow deboss, same depth as the text
 
-        bpy.ops.object.select_all(action='DESELECT')
-        txt.select_set(True)
-        bpy.context.view_layer.objects.active = txt
-        bpy.ops.object.convert(target='MESH')
-        txt = bpy.context.view_layer.objects.active
-        bpy.context.view_layer.update()
-        half_w = txt.dimensions.x / 2.0
-        print(f"  text width: {txt.dimensions.x:.2f}mm (half={half_w:.2f})")
-
-        boolean_cut(comb, txt)
-        print(f"  embossed: {EMBOSS_LINES}")
-
-        if STAR_OUTER_R > 0:
-            star_cx = (half_w + W / 2.0) / 2.0   # centred between the text edge and the comb edge
-            print(f"  star centres at x = W/2 +/- {star_cx:.2f}mm "
-                  f"(comb half-width is {W/2:.2f}mm)")
-            if STAR_THROUGH:
-                # full-thickness cut (+1mm buffer each side) -- a real hole, e.g. for a keyring
-                star_cz, star_half_thick = T / 2.0, T / 2.0 + 1.0
-            else:
-                star_cz, star_half_thick = cz, 1.0   # shallow deboss, same depth as the text
-            for side, sign in (("L", -1.0), ("R", 1.0)):
-                star = build_star(f"EmbossStar{side}", W / 2.0 + sign * star_cx,
-                                   EMBOSS_Y, star_cz, half_thick=star_half_thick)
-                boolean_cut(comb, star)
-            print(f"  stars {'punched through' if STAR_THROUGH else 'embossed'}")
+        left_word, right_word = EMBOSS_WORDS
+        place_word_and_star(comb, left_word, -1.0, cz, star_cz, star_half_thick)
+        place_word_and_star(comb, right_word, 1.0, cz, star_cz, star_half_thick)
+        print(f"  embossed: {EMBOSS_WORDS[0]!r} | {EMBOSS_WORDS[1]!r}, "
+              f"stars {'punched through' if STAR_THROUGH else 'embossed'}")
     except Exception as e:
         print("  emboss skipped:", e)
 
