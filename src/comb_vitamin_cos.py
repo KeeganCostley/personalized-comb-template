@@ -38,7 +38,7 @@ TAPER_CUTS   = 6       # number of horizontal slices used to shape the thickness
 # word is built pre-mirrored in X, and reads correctly after that flip.
 EMBOSS_WORD_TOP    = "vitamin"   # debossed into the top face
 EMBOSS_WORD_BOTTOM = "cos"       # debossed into the bottom face, pre-mirrored
-EMBOSS_SIZE   = 11.0    # cap height (mm) -- Pixelify Sans Bold renders wider than the default font
+EMBOSS_SIZE   = 12.0    # cap height (mm) -- Pixelify Sans Bold renders wider than the default font
 EMBOSS_HEIGHT_SCALE = 1.25   # stretch text taller (Y only) without changing its width
 EMBOSS_DEPTH  = 0.5     # how deep the text/stars are pressed in
 EMBOSS_Y      = 40.0    # vertical centre of the text on the spine
