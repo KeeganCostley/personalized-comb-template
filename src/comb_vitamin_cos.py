@@ -29,14 +29,14 @@ TAPER_CUTS   = 6       # number of horizontal slices used to shape the thickness
 
 # Debossed name on the spine, flanked by two debossed stars
 EMBOSS_LINES  = ["vitamin cos"]  # lowercase per the approved design handoff
-EMBOSS_SIZE   = 9.5     # cap height (mm) -- Pixelify Sans Bold renders wider than the default font
+EMBOSS_SIZE   = 7.5     # cap height (mm) -- Pixelify Sans Bold renders wider than the default font
 EMBOSS_DEPTH  = 0.5     # how deep the text/stars are pressed in
 EMBOSS_Y      = 40.0    # vertical centre of the text on the spine
 EMBOSS_FONT   = os.path.join(os.path.dirname(os.path.abspath(__file__)),
                               "fonts", "PixelifySans-Bold.ttf")
 STAR_POINTS   = 5
-STAR_OUTER_R  = 4.0     # star point radius (mm)
-STAR_INNER_R  = 1.6     # star inner/valley radius (mm)
+STAR_OUTER_R  = 3.5     # star point radius (mm)
+STAR_INNER_R  = 1.4     # star inner/valley radius (mm)
 STAR_THROUGH  = True    # cut stars all the way through (keyring hole) instead of just debossing
 # star X position is computed in emboss_text(): centred between the text edge
 # and the comb's outer edge, not a fixed gap
