@@ -39,11 +39,13 @@ TAPER_CUTS   = 6       # number of horizontal slices used to shape the thickness
 EMBOSS_WORD_TOP    = "vitamin"   # debossed into the top face
 EMBOSS_WORD_BOTTOM = "cos"       # debossed into the bottom face, pre-mirrored
 EMBOSS_SIZE   = 12.0    # cap height (mm) -- Pixelify Sans Bold renders wider than the default font
+EMBOSS_BOTTOM_SCALE = 1.175   # "cos" runs this much bigger than "vitamin" (it has more spare room)
 EMBOSS_HEIGHT_SCALE = 1.25   # stretch text taller (Y only) without changing its width
 EMBOSS_DEPTH  = 0.5     # how deep the text/stars are pressed in
 EMBOSS_Y      = 40.0    # vertical centre of the text on the spine
 EMBOSS_FONT   = os.path.join(os.path.dirname(os.path.abspath(__file__)),
                               "fonts", "PixelifySans-Bold.ttf")
+EMBOSS_CORNER_ROUND = 0.1   # rounds the pixel font's sharp stair-step corners a touch (mm), 0 = off
 STAR_EDGE_MARGIN = 8.5  # distance from the comb's outer edge to each star's centre (fixed, symmetric)
 WORD_GAP      = 3.0     # minimum gap between a star and the nearest letter (used as a fit check)
 STAR_POINTS   = 5
@@ -226,7 +228,22 @@ def boolean_cut(comb, cutter):
     bpy.data.objects.remove(cutter, do_unlink=True)
 
 
-def build_word(word, cz, mirror_x=False):
+def round_pixel_corners(txt, offset):
+    """Softens the pixel font's sharp stair-step corners with a small vertex
+    bevel -- keeps the blocky look but rounds the harshest tiny corners."""
+    if offset <= 0:
+        return
+    bm = bmesh.new()
+    bm.from_mesh(txt.data)
+    bm.verts.ensure_lookup_table()
+    bmesh.ops.bevel(bm, geom=list(bm.verts), offset=offset, offset_type='OFFSET',
+                     segments=3, affect='VERTICES', clamp_overlap=True)
+    bm.normal_update()
+    bm.to_mesh(txt.data)
+    bm.free()
+
+
+def build_word(word, cz, mirror_x=False, size_scale=1.0):
     """Build one word, centred at x=W/2, embossed at the given z-centre.
     mirror_x flips it left-right (for a back face read via a page-turn flip).
     Returns (object, half_width)."""
@@ -239,7 +256,7 @@ def build_word(word, cz, mirror_x=False):
             print("  font load failed, using default:", e)
     cur.align_x = 'CENTER'
     cur.align_y = 'CENTER'
-    cur.size = EMBOSS_SIZE
+    cur.size = EMBOSS_SIZE * size_scale
     cur.extrude = 1.0                                  # 2 mm solid for the boolean
     txt = bpy.data.objects.new(f"EmbossText_{word}", cur)
     bpy.context.scene.collection.objects.link(txt)
@@ -254,17 +271,22 @@ def build_word(word, cz, mirror_x=False):
     bpy.ops.object.convert(target='MESH')
     txt = bpy.context.view_layer.objects.active
     bpy.context.view_layer.update()
+    round_pixel_corners(txt, EMBOSS_CORNER_ROUND)
+    bpy.context.view_layer.update()
     return txt, txt.dimensions.x / 2.0
 
 
 def emboss_word_on_face(comb, word, face):
     """face = 'top' or 'bottom'. The bottom word is pre-mirrored so it reads
-    correctly once the comb is flipped like a page to see the back."""
+    correctly once the comb is flipped like a page to see the back, and runs
+    EMBOSS_BOTTOM_SCALE bigger since it has more spare room."""
     if face == 'top':
         cz = T + 1.0 - EMBOSS_DEPTH
+        size_scale = 1.0
     else:
         cz = EMBOSS_DEPTH - 1.0   # mirror image of the top formula, anchored to z=0
-    txt, half_w = build_word(word, cz, mirror_x=(face == 'bottom'))
+        size_scale = EMBOSS_BOTTOM_SCALE
+    txt, half_w = build_word(word, cz, mirror_x=(face == 'bottom'), size_scale=size_scale)
     boolean_cut(comb, txt)
 
     available = W / 2.0 - (STAR_EDGE_MARGIN + STAR_OUTER_R + WORD_GAP)
@@ -302,6 +324,19 @@ def emboss_text(comb):
             emboss_word_on_face(comb, EMBOSS_WORD_BOTTOM, 'bottom')
     except Exception as e:
         print("  emboss skipped:", e)
+
+
+def retriangulate(obj):
+    """Boolean-cut faces (e.g. the big flat top/bottom around the star holes)
+    can get tessellated into long, thin 'spoke' triangles by default -- flat,
+    but prone to showing up as faint diagonal shading seams. Re-triangulate
+    with the BEAUTY method for well-shaped triangles instead."""
+    bm = bmesh.new()
+    bm.from_mesh(obj.data)
+    bmesh.ops.triangulate(bm, faces=bm.faces[:], quad_method='BEAUTY', ngon_method='BEAUTY')
+    bm.normal_update()
+    bm.to_mesh(obj.data)
+    bm.free()
 
 
 def center(obj):
@@ -376,8 +411,9 @@ def setup_render(obj):
 def main():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     obj = build_comb()
-    soften_edges(obj)
     emboss_text(obj)
+    soften_edges(obj)
+    retriangulate(obj)
     center(obj)
     export_stl(obj)
     try:
