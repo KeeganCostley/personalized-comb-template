@@ -5,5 +5,11 @@ comb_keegan.stl
 comb_keegan_preview.png
 comb_top.png
 
+# @bitchinscumbag comb -- kept local only, not for the shared repo
+comb_bitchinscumbag.py
+comb_bitchinscumbag.blend
+comb_bitchinscumbag.stl
+comb_bitchinscumbag_preview.png
+
 # Blender autosave backups
 *.blend1
